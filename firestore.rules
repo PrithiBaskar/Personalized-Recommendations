@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isAdmin() { 
+      return isSignedIn() && (
+        request.auth.token.email == 'pricillaprincesmp008@gmail.com' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // User Profile Rules
+    function isValidUser(data) {
+      return data.uid == request.auth.uid 
+        && data.email is string && data.email.size() > 0 && data.email.size() < 256
+        && (data.role == 'user' || data.role == 'admin')
+        && (data.interests is list || !('interests' in data));
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().role == 'user';
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'interests', 'updatedAt'])
+      ) || isAdmin();
+    }
+
+    // Item Rules
+    function isValidItem(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 256
+        && data.category is string && data.category.size() > 0
+        && (data.tags is list || !('tags' in data))
+        && (data.price is number || !('price' in data));
+    }
+
+    match /items/{itemId} {
+      allow read: if true; // Public view
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Rating Rules
+    function isValidRating(data) {
+      return data.userId == request.auth.uid
+        && data.itemId is string
+        && data.value is number && data.value >= 1 && data.value <= 5;
+    }
+
+    match /items/{itemId}/ratings/{ratingId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidRating(incoming()) && incoming().itemId == itemId;
+      allow update: if isOwner(existing().userId) && isValidRating(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['value', 'comment', 'timestamp'])
+      );
+      allow delete: if isOwner(existing().userId) || isAdmin();
+    }
+
+    // Activity Log Rules
+    function isValidActivity(data) {
+      return data.userId == request.auth.uid
+        && data.action in ['click', 'view', 'search', 'purchase', 'bookmark', 'rating']
+        && data.timestamp is timestamp;
+    }
+
+    match /users/{userId}/activity/{activityId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidActivity(incoming());
+      allow update, delete: if false; // Logs are immutable
+    }
+
+    // Bookmark Rules
+    function isValidBookmark(data) {
+      return data.userId == request.auth.uid
+        && data.itemId is string
+        && data.timestamp is timestamp;
+    }
+
+    match /users/{userId}/bookmarks/{itemId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidBookmark(incoming());
+      allow delete: if isOwner(userId);
+    }
+  }
+}

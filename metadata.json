@@ -1,0 +1,6 @@
+{
+  "name": "AI-Rec: Deep Neural Recommendation System",
+  "description": "A sophisticated full-stack recommendation platform using Gemini AI for deep behavioral analysis, featuring real-time tracking, collaborative filtering, and an advanced admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

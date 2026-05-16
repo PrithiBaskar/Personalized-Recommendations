@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile information and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "interests": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Item": {
+      "title": "Content Item",
+      "description": "Information about a product, movie, or course",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "imageUrl": { "type": "string" },
+        "price": { "type": "number" },
+        "rating": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category"]
+    },
+    "Rating": {
+      "title": "Item Rating",
+      "description": "User rating for a specific item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "value": { "type": "number" },
+        "comment": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "value"]
+    },
+    "ActivityLog": {
+      "title": "User Activity",
+      "description": "Logs of user interactions (click, view, search)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "action": { "type": "string", "enum": ["click", "view", "search", "purchase", "bookmark", "rating"] },
+        "metadata": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "timestamp"]
+    },
+    "Bookmark": {
+      "title": "User Bookmark",
+      "description": "Saved items for a specific user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "title": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "All users in the system"
+    },
+    "/items/{itemId}": {
+      "schema": "Item",
+      "description": "All recommendation items"
+    },
+    "/items/{itemId}/ratings/{ratingId}": {
+      "schema": "Rating",
+      "description": "Ratings for a specific item"
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": "ActivityLog",
+      "description": "User-specific activity history"
+    },
+    "/users/{userId}/bookmarks/{itemId}": {
+      "schema": "Bookmark",
+      "description": "User's saved/bookmarked items"
+    }
+  }
+}
